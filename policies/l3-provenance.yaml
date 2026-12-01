@@ -1,0 +1,68 @@
+
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedImageValidatingPolicy
+metadata:
+  name: l3-provenance-verification
+  namespace: security-lab
+
+spec:
+  validationActions:
+    - Deny
+  failurePolicy: Fail
+
+  webhookConfiguration:
+    timeoutSeconds: 30
+
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+
+  matchImageReferences:
+    - glob: "ghcr.io/yusufcan65/container-security-lab*"
+
+  attestors:
+    - name: authorizedRelease
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subject: "https://github.com/yusufcan65/container-security-lab/.github/workflows/release.yml@refs/heads/main"
+
+    - name: trustedBuild
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subjectRegExp: "^https://github\\.com/yusufcan65/container-security-lab/\\.github/workflows/(release|experimental-build)\\.yml@refs/heads/main$"
+
+  attestations:
+    - name: provenance
+      intoto:
+        type: "https://slsa.dev/provenance/v1"
+
+  validations:
+    - expression: >-
+        images.containers.map(image,
+          verifyImageSignatures(image, [attestors.authorizedRelease])
+        ).all(result, result > 0)
+      message: "L3: Yetkili imaj imzasi bulunamadi."
+
+    - expression: >-
+        images.containers.map(image,
+          verifyAttestationSignatures(image, attestations.provenance, [attestors.trustedBuild])
+        ).all(result, result > 0)
+      message: "L3: Gecerli SLSA provenance kaniti bulunamadi."
+
+    - expression: >-
+        images.containers.map(image,
+          extractPayload(image, attestations.provenance).predicate.buildDefinition.externalParameters.workflow.repository ==
+          "https://github.com/yusufcan65/container-security-lab" &&
+          extractPayload(image, attestations.provenance).predicate.buildDefinition.externalParameters.workflow.ref ==
+          "refs/heads/main" &&
+          extractPayload(image, attestations.provenance).predicate.buildDefinition.externalParameters.workflow.path ==
+          ".github/workflows/release.yml"
+        ).all(result, result)
+      message: "L3: Beklenmeyen build workflow veya kaynak bilgisi."

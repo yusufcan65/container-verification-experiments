@@ -1,0 +1,15 @@
+Name:      ghcr.io/yusufcan65/container-security-lab:s1-mutable
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:060a797910689f32bd5456703faea88eb18ea03eba7acf9836469dfefa14394a
+           
+Manifests: 
+  Name:        ghcr.io/yusufcan65/container-security-lab:s1-mutable@sha256:56cfafe424fc26446bac0ad0241c5959f2306af86ba82bda11875f12dd31f6fb
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+               
+  Name:        ghcr.io/yusufcan65/container-security-lab:s1-mutable@sha256:649482df83cfcac0435c38e0562f0951e6866e840e55d07711670fd579583004
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.digest: sha256:56cfafe424fc26446bac0ad0241c5959f2306af86ba82bda11875f12dd31f6fb
+    vnd.docker.reference.type:   attestation-manifest

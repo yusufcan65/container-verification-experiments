@@ -1,0 +1,37 @@
+
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedImageValidatingPolicy
+metadata:
+  name: l1-signature-verification
+  namespace: security-lab
+spec:
+  webhookConfiguration:
+    timeoutSeconds: 30
+  validationActions:
+    - Deny
+  failurePolicy: Fail
+
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+
+  matchImageReferences:
+    - glob: "ghcr.io/yusufcan65/container-security-lab*"
+
+  attestors:
+    - name: githubActions
+      cosign:
+        keyless:
+          identities:
+            - issuer: "https://token.actions.githubusercontent.com"
+              subjectRegExp: "^https://github\\.com/yusufcan65/container-security-lab/\\.github/workflows/.*$"
+
+  validations:
+    - expression: >-
+        images.containers.map(image,
+          verifyImageSignatures(image, [attestors.githubActions])
+        ).all(result, result > 0)
+      message: "L1: Gecerli ve guvenilen imaj imzasi bulunamadi."
